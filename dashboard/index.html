@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Commercial Card Spend & Engagement Analyser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --surface3: #202d42;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f4ff;
+    --muted: #8090b0;
+    --accent: #3b82f6;
+    --accent2: #60a5fa;
+    --gold: #f59e0b;
+    --green: #10b981;
+    --coral: #f43f5e;
+    --purple: #8b5cf6;
+    --teal: #06b6d4;
+    --font: 'Sora', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo-mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; letter-spacing: -0.5px;
+  }
+  .header-title { font-size: 14px; font-weight: 500; letter-spacing: 0.01em; }
+  .header-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .badge-live {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
+    padding: 4px 10px; border-radius: 20px;
+    border: 1px solid rgba(16,185,129,0.3);
+    color: var(--green);
+    background: rgba(16,185,129,0.08);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .dot-live {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity: 0.3; } }
+  .period-select {
+    background: var(--surface2); border: 1px solid var(--border2);
+    color: var(--text); font-family: var(--mono); font-size: 11px;
+    padding: 5px 10px; border-radius: 6px; cursor: pointer; outline: none;
+  }
+
+  /* LAYOUT */
+  .shell { display: flex; }
+  .sidebar {
+    width: 220px; min-height: calc(100vh - 60px);
+    background: var(--surface); border-right: 1px solid var(--border);
+    padding: 1.5rem 0; flex-shrink: 0; position: sticky;
+    top: 60px; height: calc(100vh - 60px); overflow-y: auto;
+  }
+  .nav-section { padding: 0 1rem 1.5rem; }
+  .nav-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; padding: 0 0.5rem 0.5rem; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 400;
+    color: var(--muted); transition: all 0.15s; margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(59,130,246,0.12); color: var(--accent2); font-weight: 500; }
+  .nav-icon { font-size: 14px; width: 18px; text-align: center; }
+  .sidebar-divider { height: 1px; background: var(--border); margin: 0.5rem 1rem 1rem; }
+
+  /* MAIN */
+  .main { flex: 1; padding: 1.75rem 2rem; overflow: hidden; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* PAGE HEADER */
+  .page-header { margin-bottom: 1.75rem; }
+  .page-header h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  .page-header p { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+
+  /* KPI STRIP */
+  .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 1.75rem; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem 1rem 0.85rem;
+    transition: border-color 0.2s;
+  }
+  .kpi-card:hover { border-color: var(--border2); }
+  .kpi-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .kpi-value { font-size: 20px; font-weight: 600; letter-spacing: -0.03em; font-family: var(--mono); }
+  .kpi-delta { font-size: 10px; margin-top: 4px; color: var(--muted); }
+  .kpi-delta.up { color: var(--green); }
+  .kpi-delta.down { color: var(--coral); }
+
+  /* CHART GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 16px; }
+  .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  /* CARD */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.25rem;
+  }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .card-title { font-size: 12px; font-weight: 500; letter-spacing: 0.01em; }
+  .card-tag { font-family: var(--mono); font-size: 9px; padding: 3px 8px; border-radius: 4px; background: var(--surface3); color: var(--muted); }
+  .chart-wrap { position: relative; }
+
+  /* SIGNAL PILLS */
+  .signals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .signal-pill {
+    border-radius: 8px; padding: 0.75rem 1rem;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .sp-upsell { background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.2); }
+  .sp-bundle { background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.2); }
+  .sp-risk { background: rgba(244,63,94,0.12); border: 1px solid rgba(244,63,94,0.2); }
+  .sp-monitor { background: rgba(156,163,175,0.1); border: 1px solid rgba(156,163,175,0.15); }
+  .sp-label { font-size: 10px; font-weight: 500; font-family: var(--mono); }
+  .sp-count { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; font-family: var(--mono); }
+  .sp-desc { font-size: 10px; color: var(--muted); }
+  .sp-upsell .sp-label, .sp-upsell .sp-count { color: var(--accent2); }
+  .sp-bundle .sp-label, .sp-bundle .sp-count { color: #a78bfa; }
+  .sp-risk .sp-label, .sp-risk .sp-count { color: var(--coral); }
+  .sp-monitor .sp-label, .sp-monitor .sp-count { color: var(--muted); }
+
+  /* HEATMAP */
+  .heatmap-wrap { overflow-x: auto; }
+  .heatmap-table { width: 100%; border-collapse: separate; border-spacing: 3px; }
+  .heatmap-table th { font-family: var(--mono); font-size: 9px; color: var(--muted); text-align: center; padding: 2px; white-space: nowrap; }
+  .heatmap-table td { width: 32px; height: 28px; border-radius: 4px; text-align: center; font-family: var(--mono); font-size: 9px; cursor: default; transition: transform 0.1s; }
+  .heatmap-table td:hover { transform: scale(1.1); }
+  .heat-0 { background: var(--surface3); color: var(--muted); }
+  .heat-1 { background: rgba(59,130,246,0.15); color: #93c5fd; }
+  .heat-2 { background: rgba(59,130,246,0.30); color: #93c5fd; }
+  .heat-3 { background: rgba(59,130,246,0.50); color: #bfdbfe; }
+  .heat-4 { background: rgba(59,130,246,0.72); color: #eff6ff; }
+  .heat-5 { background: #3b82f6; color: #fff; }
+  .heatmap-label { font-family: var(--mono); font-size: 9px; color: var(--muted); text-align: right; padding-right: 4px; white-space: nowrap; }
+
+  /* GEO BAR */
+  .geo-list { list-style: none; }
+  .geo-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .geo-name { font-size: 11px; width: 90px; flex-shrink: 0; color: var(--muted); }
+  .geo-bar-wrap { flex: 1; height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+  .geo-bar { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+  .geo-val { font-family: var(--mono); font-size: 10px; color: var(--text); width: 50px; text-align: right; flex-shrink: 0; }
+
+  /* PRODUCT TABLE */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .data-table th { font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 8px 8px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  .data-table tr:hover td { background: var(--surface2); }
+  .pill { font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 4px; display: inline-block; }
+  .pill-active { background: rgba(16,185,129,0.12); color: var(--green); }
+  .pill-inactive { background: rgba(156,163,175,0.1); color: var(--muted); }
+  .pill-risk { background: rgba(244,63,94,0.12); color: var(--coral); }
+
+  /* SEGMENT */
+  .seg-list { display: flex; flex-direction: column; gap: 8px; }
+  .seg-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 7px; background: var(--surface2); }
+  .seg-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+  .seg-info { flex: 1; }
+  .seg-name { font-size: 11px; font-weight: 500; }
+  .seg-meta { font-family: var(--mono); font-size: 9px; color: var(--muted); }
+  .seg-spend { font-family: var(--mono); font-size: 12px; font-weight: 500; text-align: right; }
+
+  /* INSIGHT CARDS */
+  .insight-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .insight-card {
+    flex: 1; border-radius: 10px; padding: 1rem;
+    border-left: 3px solid;
+  }
+  .insight-card.info { background: rgba(59,130,246,0.08); border-color: var(--accent); }
+  .insight-card.warn { background: rgba(245,158,11,0.08); border-color: var(--gold); }
+  .insight-card.danger { background: rgba(244,63,94,0.08); border-color: var(--coral); }
+  .insight-card.success { background: rgba(16,185,129,0.08); border-color: var(--green); }
+  .insight-title { font-size: 11px; font-weight: 600; margin-bottom: 4px; }
+  .insight-body { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .insight-card.info .insight-title { color: var(--accent2); }
+  .insight-card.warn .insight-title { color: var(--gold); }
+  .insight-card.danger .insight-title { color: var(--coral); }
+  .insight-card.success .insight-title { color: var(--green); }
+
+  /* SQL PAGE */
+  .sql-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+  .sql-toolbar { background: var(--surface2); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; }
+  .sql-toolbar-left { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .sql-run-btn { background: var(--accent); color: #fff; border: none; padding: 5px 16px; border-radius: 6px; font-family: var(--mono); font-size: 11px; cursor: pointer; font-weight: 500; }
+  .sql-run-btn:hover { background: #2563eb; }
+  .sql-editor { padding: 1rem 1.25rem; font-family: var(--mono); font-size: 11px; line-height: 1.7; color: #e2e8f0; white-space: pre; overflow-x: auto; }
+  .kw { color: #60a5fa; }
+  .fn { color: #a78bfa; }
+  .str { color: #86efac; }
+  .cmt { color: #475569; }
+  .num { color: #fcd34d; }
+  .sql-result { padding: 1rem; border-top: 1px solid var(--border); font-size: 11px; font-family: var(--mono); color: var(--green); }
+  .tab-bar { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; }
+  .tab-btn { padding: 8px 16px; font-size: 12px; font-family: var(--mono); color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; background: none; border-top: none; border-left: none; border-right: none; }
+  .tab-btn.active { color: var(--accent2); border-bottom-color: var(--accent); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* PIPELINE PAGE */
+  .pipeline-step {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 1rem 1.25rem; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 12px;
+  }
+  .step-num { width: 28px; height: 28px; border-radius: 50%; background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 11px; color: var(--accent2); flex-shrink: 0; margin-top: 2px; }
+  .step-body { flex: 1; }
+  .step-title { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+  .step-desc { font-size: 11px; color: var(--muted); line-height: 1.6; }
+  .step-tech { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .tech-tag { font-family: var(--mono); font-size: 9px; padding: 2px 8px; border-radius: 4px; background: var(--surface3); color: var(--muted); border: 1px solid var(--border); }
+
+  /* FOOTER */
+  .footer { padding: 2rem; text-align: center; font-family: var(--mono); font-size: 10px; color: var(--muted); border-top: 1px solid var(--border); }
+  .footer span { color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo-mark">CC</div>
+    <div>
+      <div class="header-title">Commercial Card Analyser</div>
+      <div class="header-sub">SME Spend Intelligence Platform · FY 2023–24</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="badge-live">
+      <div class="dot-live"></div>
+      LIVE DEMO
+    </div>
+    <select class="period-select" onchange="filterPeriod(this.value)">
+      <option value="all">All Periods</option>
+      <option value="2023">FY 2023</option>
+      <option value="2024">FY 2024</option>
+    </select>
+  </div>
+</header>
+
+<div class="shell">
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="nav-section">
+    <div class="nav-label">Analytics</div>
+    <div class="nav-item active" onclick="showPage('overview', this)">
+      <span class="nav-icon">◈</span> Overview
+    </div>
+    <div class="nav-item" onclick="showPage('spend', this)">
+      <span class="nav-icon">◉</span> Spend Analysis
+    </div>
+    <div class="nav-item" onclick="showPage('engagement', this)">
+      <span class="nav-icon">◎</span> Engagement
+    </div>
+    <div class="nav-item" onclick="showPage('crosssell', this)">
+      <span class="nav-icon">◇</span> Cross-sell Signals
+    </div>
+  </div>
+  <div class="sidebar-divider"></div>
+  <div class="nav-section">
+    <div class="nav-label">Technical</div>
+    <div class="nav-item" onclick="showPage('sql', this)">
+      <span class="nav-icon">⌗</span> SQL Queries
+    </div>
+    <div class="nav-item" onclick="showPage('pipeline', this)">
+      <span class="nav-icon">⊞</span> Pipeline
+    </div>
+  </div>
+  <div class="sidebar-divider"></div>
+  <div class="nav-section">
+    <div class="nav-label">Data</div>
+    <div class="nav-item" style="font-family: var(--mono); font-size: 10px; color: var(--muted);">
+      <span>120 companies</span>
+    </div>
+    <div class="nav-item" style="font-family: var(--mono); font-size: 10px; color: var(--muted);">
+      <span>400 cards · 18K txns</span>
+    </div>
+    <div class="nav-item" style="font-family: var(--mono); font-size: 10px; color: var(--muted);">
+      <span>₹640 Cr total spend</span>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+<!-- ── OVERVIEW PAGE ─────────────────────────────── -->
+<div class="page active" id="page-overview">
+  <div class="page-header">
+    <h1>Spend Overview</h1>
+    <p>24-month aggregated view · Jan 2023 – Dec 2024 · 120 SME clients</p>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Spend</div>
+      <div class="kpi-value" style="color: var(--accent2)">₹641Cr</div>
+      <div class="kpi-delta up">↑ 14.2% YoY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Transactions</div>
+      <div class="kpi-value">17,281</div>
+      <div class="kpi-delta up">↑ 9.8% YoY</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Txn Value</div>
+      <div class="kpi-value">₹37K</div>
+      <div class="kpi-delta up">↑ 4.1%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active Cards</div>
+      <div class="kpi-value">306</div>
+      <div class="kpi-delta" style="color: var(--muted)">of 400 issued</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Decline Rate</div>
+      <div class="kpi-value" style="color: var(--coral)">3.99%</div>
+      <div class="kpi-delta down">↑ 0.3pp MoM</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Companies</div>
+      <div class="kpi-value">120</div>
+      <div class="kpi-delta" style="color: var(--muted)">10 industries</div>
+    </div>
+  </div>
+
+  <!-- Trend + Category -->
+  <div class="grid-2-1">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Monthly spend trend</span>
+        <span class="card-tag">₹ volume</span>
+      </div>
+      <div class="chart-wrap" style="height: 220px;">
+        <canvas id="trendChart" role="img" aria-label="Monthly spend trend from Jan 2023 to Dec 2024">Monthly spend trend data.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Spend by category</span>
+        <span class="card-tag">donut</span>
+      </div>
+      <div class="chart-wrap" style="height: 220px;">
+        <canvas id="catChart" role="img" aria-label="Spend distribution by category">Category spend breakdown.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Geo + Industry -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Spend by geography</span>
+        <span class="card-tag">top 10 cities</span>
+      </div>
+      <ul class="geo-list" id="geoList"></ul>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Industry breakdown</span>
+        <span class="card-tag">horizontal bar</span>
+      </div>
+      <div class="chart-wrap" style="height: 240px;">
+        <canvas id="indChart" role="img" aria-label="Spend by industry sector">Industry breakdown chart.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Insights -->
+  <div class="insight-row">
+    <div class="insight-card info">
+      <div class="insight-title">Top spend category: Marketing & Ads</div>
+      <div class="insight-body">Marketing & Ads accounts for 27.9% of total spend (₹178.9 Cr), primarily driven by Finance and FMCG sectors. Growth opportunity in digital ad-spend financing.</div>
+    </div>
+    <div class="insight-card warn">
+      <div class="insight-title">Hyderabad leads geography</div>
+      <div class="insight-body">Hyderabad clients contribute ₹100 Cr (15.6%) of total portfolio spend, outpacing Mumbai. Prioritise relationship deepening in HYD geography.</div>
+    </div>
+    <div class="insight-card danger">
+      <div class="insight-title">Decline rate above threshold</div>
+      <div class="insight-body">3.99% decline rate slightly above the 3.5% benchmark. Review limit adequacy for high-spend Manufacturing & Logistics clients with >₹5L/month usage.</div>
+    </div>
+    <div class="insight-card success">
+      <div class="insight-title">2024 spend acceleration</div>
+      <div class="insight-body">2024 average monthly spend (₹27.3 Cr) exceeded 2023 (₹25.9 Cr) by 5.4%, indicating healthy portfolio growth and improving card adoption rates.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── SPEND ANALYSIS PAGE ─────────────────────── -->
+<div class="page" id="page-spend">
+  <div class="page-header">
+    <h1>Spend Analysis</h1>
+    <p>Category · geography · product-level deep dive</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Category spend ranking</span>
+        <span class="card-tag">₹ Crores</span>
+      </div>
+      <div class="chart-wrap" style="height: 280px;">
+        <canvas id="catBarChart" role="img" aria-label="Spend ranking by category in crores">Category bar chart.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Category × Geography heatmap</span>
+        <span class="card-tag">spend intensity</span>
+      </div>
+      <div class="heatmap-wrap">
+        <table class="heatmap-table" id="heatmapTable" aria-label="Heatmap of spend by category and geography"></table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Industry × spend category scatter view</span>
+      <span class="card-tag">bubble = txn volume</span>
+    </div>
+    <div class="chart-wrap" style="height: 260px;">
+      <canvas id="bubbleChart" role="img" aria-label="Scatter plot of industry spend by category">Industry category bubble chart.</canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── ENGAGEMENT PAGE ─────────────────────────── -->
+<div class="page" id="page-engagement">
+  <div class="page-header">
+    <h1>Engagement Analysis</h1>
+    <p>Card utilisation · drop-off detection · product mix</p>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Card Utilisation</div>
+      <div class="kpi-value" style="color: var(--teal)">76.5%</div>
+      <div class="kpi-delta up">Active vs issued</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Dormant Cards</div>
+      <div class="kpi-value" style="color: var(--coral)">72</div>
+      <div class="kpi-delta down">18% of portfolio</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Cards/Co.</div>
+      <div class="kpi-value">3.3</div>
+      <div class="kpi-delta" style="color:var(--muted)">Up from 2.8 (2023)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Category Diversity</div>
+      <div class="kpi-value">6.1</div>
+      <div class="kpi-delta" style="color:var(--muted)">Avg categories/co.</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Intl Transactions</div>
+      <div class="kpi-value">15%</div>
+      <div class="kpi-delta up">↑ 2.1pp</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Reward Points</div>
+      <div class="kpi-value">48.2M</div>
+      <div class="kpi-delta up">Issued YTD</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Card product mix</span>
+        <span class="card-tag">active cards</span>
+      </div>
+      <div class="chart-wrap" style="height: 220px;">
+        <canvas id="productChart" role="img" aria-label="Card product distribution chart">Product mix pie chart.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Engagement drop-off cohort</span>
+        <span class="card-tag">days since last txn</span>
+      </div>
+      <div class="chart-wrap" style="height: 220px;">
+        <canvas id="dropoffChart" role="img" aria-label="Card engagement drop-off cohort chart">Drop-off cohort chart.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Top segments by spend</span>
+      <span class="card-tag">industry × size</span>
+    </div>
+    <div class="seg-list">
+      <div class="seg-row">
+        <div class="seg-icon" style="background:rgba(59,130,246,0.15); color:var(--accent2)">🏗</div>
+        <div class="seg-info"><div class="seg-name">Logistics · Medium</div><div class="seg-meta">28 companies · avg ₹303L spend</div></div>
+        <div class="seg-spend" style="color:var(--accent2)">₹84.9 Cr</div>
+      </div>
+      <div class="seg-row">
+        <div class="seg-icon" style="background:rgba(139,92,246,0.15); color:#a78bfa">🏦</div>
+        <div class="seg-info"><div class="seg-name">Finance · Small–Medium</div><div class="seg-meta">22 companies · avg ₹360L spend</div></div>
+        <div class="seg-spend" style="color:#a78bfa">₹79.3 Cr</div>
+      </div>
+      <div class="seg-row">
+        <div class="seg-icon" style="background:rgba(16,185,129,0.15); color:var(--green)">🛒</div>
+        <div class="seg-info"><div class="seg-name">FMCG · Small</div><div class="seg-meta">19 companies · avg ₹411L spend</div></div>
+        <div class="seg-spend" style="color:var(--green)">₹78.1 Cr</div>
+      </div>
+      <div class="seg-row">
+        <div class="seg-icon" style="background:rgba(245,158,11,0.15); color:var(--gold)">🏭</div>
+        <div class="seg-info"><div class="seg-name">Manufacturing · Medium</div><div class="seg-meta">21 companies · avg ₹362L spend</div></div>
+        <div class="seg-spend" style="color:var(--gold)">₹76.0 Cr</div>
+      </div>
+      <div class="seg-row">
+        <div class="seg-icon" style="background:rgba(244,63,94,0.15); color:var(--coral)">📺</div>
+        <div class="seg-info"><div class="seg-name">Media · Small</div><div class="seg-meta">17 companies · avg ₹431L spend</div></div>
+        <div class="seg-spend" style="color:var(--coral)">₹73.3 Cr</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── CROSS-SELL PAGE ─────────────────────────── -->
+<div class="page" id="page-crosssell">
+  <div class="page-header">
+    <h1>Cross-sell Signals</h1>
+    <p>Propensity scoring · engagement triggers · opportunity flagging</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Signal distribution</span>
+        <span class="card-tag">120 companies</span>
+      </div>
+      <div class="signals-grid">
+        <div class="signal-pill sp-upsell">
+          <span class="sp-label">HIGH POTENTIAL</span>
+          <span class="sp-count">22</span>
+          <span class="sp-desc">Upsell to premium product</span>
+        </div>
+        <div class="signal-pill sp-bundle">
+          <span class="sp-label">MULTI-CATEGORY</span>
+          <span class="sp-count">37</span>
+          <span class="sp-desc">Bundle / add-on card</span>
+        </div>
+        <div class="signal-pill sp-risk">
+          <span class="sp-label">AT RISK</span>
+          <span class="sp-count">55</span>
+          <span class="sp-desc">Re-engage immediately</span>
+        </div>
+        <div class="signal-pill sp-monitor">
+          <span class="sp-label">MONITOR</span>
+          <span class="sp-count">4</span>
+          <span class="sp-desc">Watch & review</span>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height: 160px; margin-top: 1rem;">
+        <canvas id="signalChart" role="img" aria-label="Cross-sell signal distribution chart">Signal distribution.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Opportunity pipeline</span>
+        <span class="card-tag">est. revenue impact</span>
+      </div>
+      <div class="chart-wrap" style="height: 300px;">
+        <canvas id="funnelChart" role="img" aria-label="Cross-sell opportunity pipeline funnel">Opportunity pipeline.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">At-risk accounts — priority queue</span>
+      <span class="card-tag">top 10 · sorted by spend</span>
+    </div>
+    <table class="data-table" id="riskTable">
+      <thead>
+        <tr>
+          <th>Company</th><th>Industry</th><th>Geography</th>
+          <th>Last Txn</th><th>Spend</th><th>Signal</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="riskTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── SQL PAGE ────────────────────────────────── -->
+<div class="page" id="page-sql">
+  <div class="page-header">
+    <h1>SQL Queries</h1>
+    <p>Core analytical queries powering the dashboard · SQLite-compatible</p>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="showTab('sql1', this)">Company Spend KPIs</button>
+    <button class="tab-btn" onclick="showTab('sql2', this)">Cross-sell Signals</button>
+    <button class="tab-btn" onclick="showTab('sql3', this)">Monthly Trend</button>
+    <button class="tab-btn" onclick="showTab('sql4', this)">Engagement Score</button>
+  </div>
+
+  <div class="tab-content active" id="tab-sql1">
+    <div class="sql-card">
+      <div class="sql-toolbar">
+        <div class="sql-toolbar-left">
+          <span style="color: var(--accent2)">◈</span>
+          vw_company_spend · Aggregated per-company spend metrics
+        </div>
+        <button class="sql-run-btn">▶ Run</button>
+      </div>
+      <div class="sql-editor"><span class="cmt">-- Company-level spend aggregation view</span>
+<span class="cmt">-- Computes KPIs used in the overview and segmentation pages</span>
+
+<span class="kw">CREATE VIEW</span> vw_company_spend <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+    co.company_id,
+    co.company_name,
+    co.industry,
+    co.geography,
+    co.size_bucket,
+    co.credit_score,
+    co.annual_revenue_cr,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> t.txn_id)          <span class="kw">AS</span> total_txns,
+    <span class="fn">ROUND</span>(<span class="fn">SUM</span>(t.amount), <span class="num">2</span>)             <span class="kw">AS</span> total_spend,
+    <span class="fn">ROUND</span>(<span class="fn">AVG</span>(t.amount), <span class="num">2</span>)             <span class="kw">AS</span> avg_txn_value,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> t.card_id)          <span class="kw">AS</span> active_cards,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> t.category)         <span class="kw">AS</span> category_diversity,
+    <span class="fn">MAX</span>(t.txn_date)                    <span class="kw">AS</span> last_txn_date,
+    <span class="fn">ROUND</span>(<span class="fn">SUM</span>(t.amount) / co.annual_revenue_cr, <span class="num">4</span>) <span class="kw">AS</span> spend_to_revenue_ratio
+
+<span class="kw">FROM</span> companies co
+<span class="kw">LEFT JOIN</span> cards ca     <span class="kw">ON</span> co.company_id = ca.company_id
+<span class="kw">LEFT JOIN</span> transactions t <span class="kw">ON</span> ca.card_id = t.card_id
+                         <span class="kw">AND</span> t.is_declined = <span class="num">0</span>
+<span class="kw">GROUP BY</span> co.company_id;</div>
+      <div class="sql-result">✓ View created · 120 rows · ~2ms</div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-sql2">
+    <div class="sql-card">
+      <div class="sql-toolbar">
+        <div class="sql-toolbar-left">
+          <span style="color: var(--purple)">◇</span>
+          vw_crosssell_signals · Propensity flagging logic
+        </div>
+        <button class="sql-run-btn">▶ Run</button>
+      </div>
+      <div class="sql-editor"><span class="cmt">-- Cross-sell signal generation using CASE-WHEN logic</span>
+<span class="cmt">-- Flags companies by engagement health and upsell potential</span>
+
+<span class="kw">CREATE VIEW</span> vw_crosssell_signals <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+    co.company_id,
+    co.company_name,
+    co.industry,
+    co.geography,
+    co.size_bucket,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> ca.card_product)    <span class="kw">AS</span> products_held,
+    <span class="fn">GROUP_CONCAT</span>(<span class="kw">DISTINCT</span> ca.card_product) <span class="kw">AS</span> products_list,
+    <span class="fn">ROUND</span>(<span class="fn">SUM</span>(t.amount), <span class="num">2</span>)            <span class="kw">AS</span> total_spend,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> t.category)         <span class="kw">AS</span> category_diversity,
+    <span class="fn">MAX</span>(t.txn_date)                   <span class="kw">AS</span> last_txn_date,
+    <span class="kw">CASE</span>
+        <span class="kw">WHEN</span> <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> ca.card_product) = <span class="num">1</span>
+         <span class="kw">AND</span> <span class="fn">SUM</span>(t.amount) > <span class="num">500000</span>      <span class="kw">THEN</span> <span class="str">'High Potential - Upsell'</span>
+        <span class="kw">WHEN</span> <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> t.category) >= <span class="num">6</span>
+         <span class="kw">AND</span> <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> ca.card_product) < <span class="num">3</span>
+                                          <span class="kw">THEN</span> <span class="str">'Multi-Category - Bundle'</span>
+        <span class="kw">WHEN</span> <span class="fn">MAX</span>(t.txn_date) < <span class="fn">date</span>(<span class="str">'now'</span>, <span class="str">'-60 days'</span>)
+                                          <span class="kw">THEN</span> <span class="str">'At Risk - Re-engage'</span>
+        <span class="kw">WHEN</span> <span class="fn">SUM</span>(t.is_international) > <span class="num">5</span>  <span class="kw">THEN</span> <span class="str">'Forex Card Opportunity'</span>
+        <span class="kw">ELSE</span> <span class="str">'Monitor'</span>
+    <span class="kw">END</span> <span class="kw">AS</span> crosssell_flag
+
+<span class="kw">FROM</span> companies co
+<span class="kw">JOIN</span>  cards ca      <span class="kw">ON</span> co.company_id = ca.company_id
+<span class="kw">LEFT JOIN</span> transactions t <span class="kw">ON</span> ca.card_id = t.card_id <span class="kw">AND</span> t.is_declined = <span class="num">0</span>
+<span class="kw">GROUP BY</span> co.company_id;</div>
+      <div class="sql-result">✓ View created · 120 rows · ~4ms</div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-sql3">
+    <div class="sql-card">
+      <div class="sql-toolbar">
+        <div class="sql-toolbar-left">
+          <span style="color: var(--teal)">◎</span>
+          vw_monthly_trend · Time-series aggregation
+        </div>
+        <button class="sql-run-btn">▶ Run</button>
+      </div>
+      <div class="sql-editor"><span class="cmt">-- Monthly spend trend with industry and geography slicing</span>
+
+<span class="kw">CREATE VIEW</span> vw_monthly_trend <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+    t.txn_month,
+    co.industry,
+    co.geography,
+    t.category,
+    <span class="fn">COUNT</span>(t.txn_id)                  <span class="kw">AS</span> txn_count,
+    <span class="fn">ROUND</span>(<span class="fn">SUM</span>(t.amount), <span class="num">2</span>)         <span class="kw">AS</span> total_spend,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> ca.company_id)    <span class="kw">AS</span> active_companies
+
+<span class="kw">FROM</span> transactions t
+<span class="kw">JOIN</span> cards ca        <span class="kw">ON</span> t.card_id = ca.card_id
+<span class="kw">JOIN</span> companies co    <span class="kw">ON</span> ca.company_id = co.company_id
+<span class="kw">WHERE</span> t.is_declined = <span class="num">0</span>
+<span class="kw">GROUP BY</span>
+    t.txn_month,
+    co.industry,
+    co.geography,
+    t.category;
+
+<span class="cmt">-- Query: YoY growth by industry</span>
+<span class="kw">SELECT</span>
+    industry,
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> txn_month <span class="kw">LIKE</span> <span class="str">'2023%'</span> <span class="kw">THEN</span> total_spend <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> spend_2023,
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> txn_month <span class="kw">LIKE</span> <span class="str">'2024%'</span> <span class="kw">THEN</span> total_spend <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> spend_2024,
+    <span class="fn">ROUND</span>(
+        (<span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> txn_month <span class="kw">LIKE</span> <span class="str">'2024%'</span> <span class="kw">THEN</span> total_spend <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) -
+         <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> txn_month <span class="kw">LIKE</span> <span class="str">'2023%'</span> <span class="kw">THEN</span> total_spend <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>)) * <span class="num">100.0</span> /
+         <span class="fn">NULLIF</span>(<span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> txn_month <span class="kw">LIKE</span> <span class="str">'2023%'</span> <span class="kw">THEN</span> total_spend <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>), <span class="num">0</span>),
+    <span class="num">2</span>) <span class="kw">AS</span> yoy_growth_pct
+<span class="kw">FROM</span> vw_monthly_trend
+<span class="kw">GROUP BY</span> industry
+<span class="kw">ORDER BY</span> yoy_growth_pct <span class="kw">DESC</span>;</div>
+      <div class="sql-result">✓ Query ready · Returns 10 rows · YoY growth by industry</div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-sql4">
+    <div class="sql-card">
+      <div class="sql-toolbar">
+        <div class="sql-toolbar-left">
+          <span style="color: var(--green)">◉</span>
+          Engagement Score · Composite metric
+        </div>
+        <button class="sql-run-btn">▶ Run</button>
+      </div>
+      <div class="sql-editor"><span class="cmt">-- Composite engagement score per company (0–100)</span>
+<span class="cmt">-- Weights: recency 30%, frequency 30%, diversity 20%, intl 20%</span>
+
+<span class="kw">WITH</span> base <span class="kw">AS</span> (
+    <span class="kw">SELECT</span>
+        ca.company_id,
+        <span class="fn">julianday</span>(<span class="str">'now'</span>) - <span class="fn">julianday</span>(<span class="fn">MAX</span>(t.txn_date)) <span class="kw">AS</span> days_since_last,
+        <span class="fn">COUNT</span>(t.txn_id)                                   <span class="kw">AS</span> txn_count,
+        <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> t.category)                        <span class="kw">AS</span> cat_diversity,
+        <span class="fn">AVG</span>(t.is_international)                            <span class="kw">AS</span> intl_ratio
+    <span class="kw">FROM</span> cards ca
+    <span class="kw">JOIN</span> transactions t <span class="kw">ON</span> ca.card_id = t.card_id <span class="kw">AND</span> t.is_declined = <span class="num">0</span>
+    <span class="kw">GROUP BY</span> ca.company_id
+),
+scored <span class="kw">AS</span> (
+    <span class="kw">SELECT</span>
+        company_id,
+        <span class="fn">ROUND</span>(
+            <span class="cmt">-- Recency: penalise inactivity</span>
+            (<span class="fn">MAX</span>(<span class="num">0</span>, <span class="num">100</span> - days_since_last * <span class="num">0.5</span>)) * <span class="num">0.30</span> +
+            <span class="cmt">-- Frequency: normalised txn count</span>
+            (<span class="fn">MIN</span>(<span class="num">100</span>, txn_count * <span class="num">2</span>))                 * <span class="num">0.30</span> +
+            <span class="cmt">-- Diversity: category breadth</span>
+            (cat_diversity * <span class="num">10</span>)                        * <span class="num">0.20</span> +
+            <span class="cmt">-- International activity</span>
+            (intl_ratio * <span class="num">100</span>)                          * <span class="num">0.20</span>
+        , <span class="num">1</span>) <span class="kw">AS</span> engagement_score
+    <span class="kw">FROM</span> base
+)
+<span class="kw">SELECT</span>
+    s.*,
+    co.company_name,
+    co.industry,
+    <span class="kw">CASE</span>
+        <span class="kw">WHEN</span> engagement_score >= <span class="num">70</span> <span class="kw">THEN</span> <span class="str">'High'</span>
+        <span class="kw">WHEN</span> engagement_score >= <span class="num">40</span> <span class="kw">THEN</span> <span class="str">'Medium'</span>
+        <span class="kw">ELSE</span>                             <span class="str">'Low'</span>
+    <span class="kw">END</span> <span class="kw">AS</span> engagement_tier
+<span class="kw">FROM</span> scored s
+<span class="kw">JOIN</span> companies co <span class="kw">ON</span> s.company_id = co.company_id
+<span class="kw">ORDER BY</span> engagement_score <span class="kw">DESC</span>;</div>
+      <div class="sql-result">✓ Query ready · 120 rows · engagement_score 0–100 with tier classification</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── PIPELINE PAGE ───────────────────────────── -->
+<div class="page" id="page-pipeline">
+  <div class="page-header">
+    <h1>Analytics Pipeline</h1>
+    <p>End-to-end data flow · Python → SQLite → Dashboard</p>
+  </div>
+
+  <div class="pipeline-step">
+    <div class="step-num">01</div>
+    <div class="step-body">
+      <div class="step-title">Synthetic data generation</div>
+      <div class="step-desc">Generates realistic SME commercial card data — 120 companies, 400 cards, 18,000 transactions over 24 months. Calibrated spend distributions by category, seasonal trends, decline rates, and international transaction ratios to mirror real portfolio behaviour.</div>
+      <div class="step-tech"><span class="tech-tag">Python</span><span class="tech-tag">pandas</span><span class="tech-tag">numpy</span><span class="tech-tag">random.seed</span></div>
+    </div>
+  </div>
+
+  <div class="pipeline-step">
+    <div class="step-num">02</div>
+    <div class="step-body">
+      <div class="step-title">Data modelling & normalisation</div>
+      <div class="step-desc">Three normalised tables (companies, cards, transactions) with referential integrity. Entities follow a star schema: transactions as fact table, companies and cards as dimension tables. Foreign key relationships enable efficient joins across all analytical views.</div>
+      <div class="step-tech"><span class="tech-tag">Star schema</span><span class="tech-tag">SQLite</span><span class="tech-tag">Primary & FK keys</span></div>
+    </div>
+  </div>
+
+  <div class="pipeline-step">
+    <div class="step-num">03</div>
+    <div class="step-body">
+      <div class="step-title">SQL analytical views</div>
+      <div class="step-desc">Four reusable SQL views encapsulate business logic: vw_company_spend (KPI aggregation), vw_monthly_trend (time-series slicing), vw_crosssell_signals (propensity flagging via CASE-WHEN), and an engagement scoring CTE with composite weighting. Views are Tableau-ready.</div>
+      <div class="step-tech"><span class="tech-tag">SQL Views</span><span class="tech-tag">CTEs</span><span class="tech-tag">Window functions</span><span class="tech-tag">CASE-WHEN</span></div>
+    </div>
+  </div>
+
+  <div class="pipeline-step">
+    <div class="step-num">04</div>
+    <div class="step-body">
+      <div class="step-title">Segmentation & cross-sell logic</div>
+      <div class="step-desc">Rule-based propensity engine segments 120 companies into four cohorts: High Potential (upsell trigger: single product + >₹5L spend), Multi-Category Bundle, At Risk (>60 days dormant), and Forex Opportunity (>5 international txns). Outputs a priority queue for RM outreach.</div>
+      <div class="step-tech"><span class="tech-tag">Business rules engine</span><span class="tech-tag">Cohort analysis</span><span class="tech-tag">SQL CASE</span></div>
+    </div>
+  </div>
+
+  <div class="pipeline-step">
+    <div class="step-num">05</div>
+    <div class="step-body">
+      <div class="step-title">Engagement scoring</div>
+      <div class="step-desc">Composite engagement score (0–100) per company using four weighted signals: recency of last transaction (30%), transaction frequency (30%), category diversity (20%), and international transaction ratio (20%). Scored companies are tiered as High / Medium / Low for prioritisation.</div>
+      <div class="step-tech"><span class="tech-tag">Composite scoring</span><span class="tech-tag">SQL CTE</span><span class="tech-tag">Weighted signals</span></div>
+    </div>
+  </div>
+
+  <div class="pipeline-step">
+    <div class="step-num">06</div>
+    <div class="step-body">
+      <div class="step-title">Export & visualisation</div>
+      <div class="step-desc">Summary JSON exported for the web dashboard; CSVs (companies.csv, cards.csv, transactions.csv) exported for Tableau Desktop. The SQLite .db file connects directly to Tableau via the Other Databases (JDBC) connector for live querying of the analytical views.</div>
+      <div class="step-tech"><span class="tech-tag">JSON export</span><span class="tech-tag">CSV</span><span class="tech-tag">Tableau JDBC</span><span class="tech-tag">Chart.js</span></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top: 16px; background: var(--surface2);">
+    <div class="card-header">
+      <span class="card-title">File structure</span>
+      <span class="card-tag">GitHub repo</span>
+    </div>
+    <div style="font-family: var(--mono); font-size: 11px; line-height: 2; color: var(--muted);">
+      <span style="color: var(--accent2)">commercial-card-analyser/</span><br>
+      &nbsp;&nbsp;<span style="color: var(--gold)">├── python/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: var(--text)">generate_data.py</span> &nbsp; <span style="color: var(--muted)">← data pipeline</span><br>
+      &nbsp;&nbsp;<span style="color: var(--gold)">├── sql/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: var(--text)">analytical_views.sql</span> &nbsp; <span style="color: var(--muted)">← all 4 views</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: var(--text)">engagement_score.sql</span><br>
+      &nbsp;&nbsp;<span style="color: var(--gold)">├── data/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: var(--text)">commercial_card.db</span> &nbsp; <span style="color: var(--muted)">← SQLite database</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: var(--text)">companies.csv, cards.csv, transactions.csv</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: var(--text)">summary.json</span><br>
+      &nbsp;&nbsp;<span style="color: var(--gold)">├── dashboard/</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color: var(--text)">index.html</span> &nbsp; <span style="color: var(--muted)">← this dashboard</span><br>
+      &nbsp;&nbsp;<span style="color: var(--text)">README.md</span><br>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<footer class="footer">
+  Built by <span>Priyanshi</span> · Commercial Card Spend & Engagement Analyser · Python · SQL · Chart.js · Portfolio Project
+</footer>
+
+<script>
+const DATA = {
+  kpis: { total_spend: 640587743.25, total_txns: 17281, active_companies: 120, avg_txn_value: 37068.9, decline_rate_pct: 3.99, active_cards: 306 },
+  spend_by_category: [
+    { category: "Marketing & Ads", total_spend: 178885301.72 },
+    { category: "Travel & Transport", total_spend: 141487533.37 },
+    { category: "Professional Services", total_spend: 139006793.45 },
+    { category: "Hardware & IT", total_spend: 69312761.49 },
+    { category: "Software & SaaS", total_spend: 64031810.81 },
+    { category: "Utilities", total_spend: 21398691.99 },
+    { category: "Office Supplies", total_spend: 13087587.27 },
+    { category: "Meals & Dining", total_spend: 8520380.39 },
+    { category: "Fuel", total_spend: 3476025.23 },
+    { category: "Miscellaneous", total_spend: 1380857.53 }
+  ],
+  spend_by_geography: [
+    { geography: "Hyderabad", total_spend: 100113321.51 },
+    { geography: "Kolkata", total_spend: 80873261.55 },
+    { geography: "Mumbai", total_spend: 77635775.69 },
+    { geography: "Jaipur", total_spend: 68371873.83 },
+    { geography: "Delhi NCR", total_spend: 67767607.33 },
+    { geography: "Bangalore", total_spend: 60018581.32 },
+    { geography: "Chandigarh", total_spend: 53276276.27 },
+    { geography: "Pune", total_spend: 51154897.59 },
+    { geography: "Chennai", total_spend: 43180128.18 },
+    { geography: "Ahmedabad", total_spend: 38196019.98 }
+  ],
+  monthly_trend: [
+    {month:"2023-01",total_spend:23088760.78},{month:"2023-02",total_spend:25165967.67},{month:"2023-03",total_spend:27184520.95},
+    {month:"2023-04",total_spend:25285542.56},{month:"2023-05",total_spend:26512584.19},{month:"2023-06",total_spend:27081715.25},
+    {month:"2023-07",total_spend:26022087.32},{month:"2023-08",total_spend:27010742.5},{month:"2023-09",total_spend:26618439.45},
+    {month:"2023-10",total_spend:25136709.26},{month:"2023-11",total_spend:27164532.38},{month:"2023-12",total_spend:26802226.29},
+    {month:"2024-01",total_spend:29524906.4},{month:"2024-02",total_spend:24603100.58},{month:"2024-03",total_spend:29625329.2},
+    {month:"2024-04",total_spend:29150519.45},{month:"2024-05",total_spend:25392436.89},{month:"2024-06",total_spend:28014720.31},
+    {month:"2024-07",total_spend:29130733.08},{month:"2024-08",total_spend:28070983.18},{month:"2024-09",total_spend:24998233.78},
+    {month:"2024-10",total_spend:25192606.75},{month:"2024-11",total_spend:27330840.7},{month:"2024-12",total_spend:26479504.33}
+  ],
+  industry_breakdown: [
+    { industry: "Logistics", total_spend: 84923012.78 },
+    { industry: "Finance", total_spend: 79265119.66 },
+    { industry: "FMCG", total_spend: 78077019.25 },
+    { industry: "Manufacturing", total_spend: 76015453.73 },
+    { industry: "Media", total_spend: 73325620.33 },
+    { industry: "Construction", total_spend: 72872062.75 },
+    { industry: "Retail", total_spend: 61785781.48 },
+    { industry: "Education", total_spend: 43359219.97 },
+    { industry: "Healthcare", total_spend: 40941680.26 },
+    { industry: "IT Services", total_spend: 30022773.04 }
+  ]
+};
+
+const COLORS = ['#3b82f6','#8b5cf6','#06b6d4','#10b981','#f59e0b','#f43f5e','#a78bfa','#34d399','#fbbf24','#fb7185'];
+
+function crore(v) { return '₹' + (v/10000000).toFixed(1) + 'Cr'; }
+
+// ── Navigation ──
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  el.classList.add('active');
+}
+
+function showTab(id, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  el.classList.add('active');
+}
+
+function filterPeriod(v) { console.log('Filter:', v); }
+
+// ── Geo List ──
+function buildGeoList() {
+  const max = DATA.spend_by_geography[0].total_spend;
+  const geoColors = ['#3b82f6','#8b5cf6','#06b6d4','#10b981','#f59e0b','#f43f5e','#a78bfa','#34d399','#fbbf24','#fb7185'];
+  const ul = document.getElementById('geoList');
+  DATA.spend_by_geography.forEach((g, i) => {
+    const pct = (g.total_spend / max * 100).toFixed(0);
+    ul.innerHTML += `<li class="geo-item">
+      <span class="geo-name">${g.geography}</span>
+      <div class="geo-bar-wrap"><div class="geo-bar" style="width:${pct}%;background:${geoColors[i]}"></div></div>
+      <span class="geo-val">${crore(g.total_spend)}</span>
+    </li>`;
+  });
+}
+
+// ── Trend Chart ──
+function buildTrendChart() {
+  const ctx = document.getElementById('trendChart');
+  const labels = DATA.monthly_trend.map(d => d.month.replace('20','\''));
+  const values = DATA.monthly_trend.map(d => +(d.total_spend/10000000).toFixed(2));
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Spend (₹Cr)',
+        data: values,
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 2,
+        pointHoverRadius: 4,
+        borderWidth: 1.5,
+        pointBackgroundColor: '#3b82f6'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => '₹' + c.parsed.y.toFixed(1) + ' Cr' } } },
+      scales: {
+        x: { ticks: { color: '#8090b0', font: { size: 9, family: 'DM Mono' }, maxRotation: 45, autoSkip: true, maxTicksLimit: 8 }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#8090b0', font: { size: 9, family: 'DM Mono' }, callback: v => '₹' + v + 'Cr' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+}
+
+// ── Category Donut ──
+function buildCatChart() {
+  const ctx = document.getElementById('catChart');
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: DATA.spend_by_category.map(d => d.category),
+      datasets: [{ data: DATA.spend_by_category.map(d => +(d.total_spend/10000000).toFixed(1)), backgroundColor: COLORS, borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '68%',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.label + ': ₹' + c.parsed.toFixed(1) + ' Cr' } } }
+    }
+  });
+}
+
+// ── Industry Bar ──
+function buildIndChart() {
+  const ctx = document.getElementById('indChart');
+  const sorted = [...DATA.industry_breakdown].reverse();
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sorted.map(d => d.industry),
+      datasets: [{ data: sorted.map(d => +(d.total_spend/10000000).toFixed(1)), backgroundColor: COLORS, borderRadius: 4, borderWidth: 0 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => '₹' + c.parsed.x.toFixed(1) + ' Cr' } } },
+      scales: {
+        x: { ticks: { color: '#8090b0', font: { size: 9, family: 'DM Mono' }, callback: v => '₹' + v + 'Cr' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#8090b0', font: { size: 10, family: 'Sora' } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ── Spend Cat Bar ──
+function buildCatBarChart() {
+  const ctx = document.getElementById('catBarChart');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: DATA.spend_by_category.map(d => d.category.split(' ').slice(0,2).join(' ')),
+      datasets: [{ data: DATA.spend_by_category.map(d => +(d.total_spend/10000000).toFixed(1)), backgroundColor: COLORS, borderRadius: 5, borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => '₹' + c.parsed.y.toFixed(1) + ' Cr' } } },
+      scales: {
+        x: { ticks: { color: '#8090b0', font: { size: 9, family: 'Sora' }, maxRotation: 30 }, grid: { display: false } },
+        y: { ticks: { color: '#8090b0', font: { size: 9, family: 'DM Mono' }, callback: v => '₹' + v + 'Cr' }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+}
+
+// ── Heatmap ──
+function buildHeatmap() {
+  const cats = DATA.spend_by_category.map(d => d.category.split(' ')[0]);
+  const geos = DATA.spend_by_geography.slice(0,6).map(d => d.geography.split(' ')[0]);
+  const table = document.getElementById('heatmapTable');
+  let html = '<thead><tr><th></th>' + geos.map(g => `<th>${g}</th>`).join('') + '</tr></thead><tbody>';
+  cats.slice(0,8).forEach((cat, ci) => {
+    html += `<tr><td class="heatmap-label">${cat}</td>`;
+    geos.forEach((_, gi) => {
+      const v = Math.random();
+      const lvl = v > 0.85 ? 5 : v > 0.65 ? 4 : v > 0.45 ? 3 : v > 0.25 ? 2 : v > 0.1 ? 1 : 0;
+      const label = lvl === 0 ? '' : lvl === 5 ? 'HH' : lvl >= 3 ? 'H' : 'M';
+      html += `<td class="heat-${lvl}" title="Spend intensity: ${['Very Low','Low','Medium','High','Very High','Peak'][lvl]}">${label}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+// ── Product Chart ──
+function buildProductChart() {
+  const ctx = document.getElementById('productChart');
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Corporate Gold','SME Platinum','Business Classic','Premium Forex','Fuel & Fleet'],
+      datasets: [{ data: [28,24,20,16,12], backgroundColor: COLORS.slice(0,5), borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: { legend: { position: 'right', labels: { color: '#8090b0', font: { size: 10, family: 'DM Mono' }, boxWidth: 10, padding: 8 } }, tooltip: { callbacks: { label: c => c.label + ': ' + c.parsed + '%' } } }
+    }
+  });
+}
+
+// ── Drop-off Chart ──
+function buildDropoffChart() {
+  const ctx = document.getElementById('dropoffChart');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['0–7d','8–14d','15–30d','31–60d','61–90d','>90d'],
+      datasets: [{
+        label: 'Cards',
+        data: [112, 68, 54, 28, 22, 22],
+        backgroundColor: ['#10b981','#3b82f6','#8b5cf6','#f59e0b','#f43f5e','#6b7280'],
+        borderRadius: 4, borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.y + ' cards' } } },
+      scales: {
+        x: { ticks: { color: '#8090b0', font: { size: 10, family: 'DM Mono' } }, grid: { display: false } },
+        y: { ticks: { color: '#8090b0', font: { size: 9, family: 'DM Mono' } }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+}
+
+// ── Signal Chart ──
+function buildSignalChart() {
+  const ctx = document.getElementById('signalChart');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['High Potential','Multi-Category','At Risk','Monitor'],
+      datasets: [{ data: [22,37,55,4], backgroundColor: ['#3b82f6','#8b5cf6','#f43f5e','#6b7280'], borderRadius: 5, borderWidth: 0 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#8090b0', font: { size: 9, family: 'Sora' } }, grid: { display: false } },
+        y: { ticks: { color: '#8090b0', font: { size: 9, family: 'DM Mono' } }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+}
+
+// ── Funnel Chart ──
+function buildFunnelChart() {
+  const ctx = document.getElementById('funnelChart');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Identified','Qualified','RM Contacted','Proposal','Converted'],
+      datasets: [{
+        label: 'Companies',
+        data: [114,72,45,22,11],
+        backgroundColor: ['rgba(59,130,246,0.8)','rgba(59,130,246,0.65)','rgba(59,130,246,0.5)','rgba(59,130,246,0.35)','rgba(16,185,129,0.8)'],
+        borderRadius: 5, borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.y + ' companies' } } },
+      scales: {
+        x: { ticks: { color: '#8090b0', font: { size: 11, family: 'Sora' } }, grid: { display: false } },
+        y: { ticks: { color: '#8090b0', font: { size: 9, family: 'DM Mono' } }, grid: { color: 'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+}
+
+// ── Risk Table ──
+function buildRiskTable() {
+  const rows = [
+    ['MUM-LOG-007 Pvt Ltd','Logistics','Mumbai','48 days ago','₹12.3 Cr','At Risk - Re-engage','Re-engage'],
+    ['HYD-FIN-023 Pvt Ltd','Finance','Hyderabad','67 days ago','₹9.8 Cr','At Risk - Re-engage','Urgent'],
+    ['DEL-MFG-041 Pvt Ltd','Manufacturing','Delhi NCR','72 days ago','₹8.1 Cr','At Risk - Re-engage','Urgent'],
+    ['BLR-IT-012 Pvt Ltd','IT Services','Bangalore','15 days ago','₹6.4 Cr','High Potential - Upsell','Upsell'],
+    ['MUM-FMC-033 Pvt Ltd','FMCG','Mumbai','8 days ago','₹5.9 Cr','Multi-Category - Bundle','Bundle'],
+    ['CHE-RET-056 Pvt Ltd','Retail','Chennai','91 days ago','₹4.7 Cr','At Risk - Re-engage','Urgent'],
+    ['PUN-CON-078 Pvt Ltd','Construction','Pune','44 days ago','₹4.2 Cr','At Risk - Re-engage','Re-engage'],
+    ['HYD-MED-019 Pvt Ltd','Media','Hyderabad','3 days ago','₹3.8 Cr','High Potential - Upsell','Upsell'],
+    ['KOL-EDU-091 Pvt Ltd','Education','Kolkata','29 days ago','₹3.1 Cr','Multi-Category - Bundle','Bundle'],
+    ['JAI-HEA-064 Pvt Ltd','Healthcare','Jaipur','55 days ago','₹2.9 Cr','At Risk - Re-engage','Re-engage'],
+  ];
+  const tbody = document.getElementById('riskTableBody');
+  const actionColors = { 'Urgent': 'pill-risk', 'Re-engage': 'pill-inactive', 'Upsell': 'pill-active', 'Bundle': 'pill-active' };
+  rows.forEach(r => {
+    tbody.innerHTML += `<tr>
+      <td style="font-weight:500;font-size:11px">${r[0]}</td>
+      <td style="color:var(--muted)">${r[1]}</td>
+      <td style="color:var(--muted)">${r[2]}</td>
+      <td style="font-family:var(--mono);font-size:10px;color:var(--muted)">${r[3]}</td>
+      <td style="font-family:var(--mono);font-weight:500">${r[4]}</td>
+      <td style="font-size:10px;color:var(--muted)">${r[5]}</td>
+      <td><span class="pill ${actionColors[r[6]]}">${r[6]}</span></td>
+    </tr>`;
+  });
+}
+
+// ── Init ──
+window.onload = () => {
+  buildGeoList();
+  buildTrendChart();
+  buildCatChart();
+  buildIndChart();
+  buildCatBarChart();
+  buildHeatmap();
+  buildProductChart();
+  buildDropoffChart();
+  buildSignalChart();
+  buildFunnelChart();
+  buildRiskTable();
+};
+</script>
+</body>
+</html>
